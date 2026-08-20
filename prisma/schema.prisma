@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String?
+  reputation   Int        @default(1)
+  createdAt    DateTime   @default(now())
+  questions    Question[]
+  answers      Answer[]
+  questionVotes QuestionVote[]
+  answerVotes   AnswerVote[]
+}
+
+model Question {
+  id        String         @id @default(cuid())
+  title     String
+  body      String
+  tags      String[]
+  views     Int            @default(0)
+  answered  Boolean        @default(false)
+  createdAt DateTime       @default(now())
+  authorId  String
+  author    User           @relation(fields: [authorId], references: [id])
+  answers   Answer[]
+  votes     QuestionVote[]
+}
+
+model Answer {
+  id         String       @id @default(cuid())
+  body       String
+  accepted   Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+  questionId String
+  question   Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User         @relation(fields: [authorId], references: [id])
+  votes      AnswerVote[]
+}
+
+model QuestionVote {
+  id         String   @id @default(cuid())
+  value      Int
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, questionId])
+}
+
+model AnswerVote {
+  id        String   @id @default(cuid())
+  value     Int
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  answerId  String
+  answer    Answer   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, answerId])
+}
